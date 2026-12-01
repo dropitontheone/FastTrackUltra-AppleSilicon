@@ -344,6 +344,16 @@ static bool cleanup_status(struct native *c,unsigned d,unsigned operation,IORetu
 #else
     (void)c;(void)d;(void)operation;
 #endif
+#if defined(__x86_64__)
+    /* Intel macOS 14: LowLatencyDestroyBuffer on an isochronous read/write data
+     * buffer (operation 2) returns kIOReturnNotFound after every clean stream,
+     * whatever the order or size, while the frame-list destroy, alternate
+     * restore and interface close all succeed. USBInterfaceClose releases the
+     * interface's low-latency mappings, so the buffer is not reused or leaked
+     * past close. Only this exact operation/status pair is tolerated; it is
+     * still recorded in the per-direction diagnostics. */
+    if(operation==2 && status==kIOReturnNotFound)return true;
+#endif
     return status==0;
 }
 static int32_t cleanup(void *ctx)

@@ -1,6 +1,8 @@
 SHELL := /bin/sh
 .DEFAULT_GOAL := all
 BUILD := build
+# Native architecture of this Mac: arm64 (Apple Silicon) or x86_64 (Intel).
+ARCH ?= $(shell /bin/sh scripts/native_arch.sh)
 RUST_LIB := target/release/libftu_stream.a
 CFLAGS := -std=c11 -O2 -g -Wall -Wextra -Werror -Wno-deprecated-declarations
 FRAMEWORKS := -framework CoreAudio -framework CoreFoundation -framework IOKit -framework Security -liconv
@@ -43,7 +45,7 @@ $(BUNDLE)/Contents/MacOS/FastTrackUltra: $(BUILD)/baseline-transport.json $(BUIL
 	mkdir -p $(BUNDLE)/Contents/MacOS $(BUNDLE)/Contents/Resources
 	cp $(BUILD)/Info.plist $(BUNDLE)/Contents/Info.plist
 	cp LICENSE $(BUNDLE)/Contents/Resources/LICENSE
-	clang $(CFLAGS) -arch arm64 -include $(BUILD)/build_identity.h -bundle -mmacosx-version-min=14.0 -o $@ driver/plugin.c $(NATIVE) $(RUST_LIB) $(FRAMEWORKS)
+	clang $(CFLAGS) -arch $(ARCH) -include $(BUILD)/build_identity.h -bundle -mmacosx-version-min=14.0 -o $@ driver/plugin.c $(NATIVE) $(RUST_LIB) $(FRAMEWORKS)
 	@if [ -d $@.dSYM ]; then rm -rf $(BUILD)/FastTrackUltra.dSYM; mv $@.dSYM $(BUILD)/FastTrackUltra.dSYM; fi
 	/bin/sh scripts/sign.sh $(BUNDLE)
 $(BUILD)/test-hal-boundary: tests/hal-boundary.c driver/plugin.c shared/ftu_live.h $(RUST_LIB) | $(BUILD)

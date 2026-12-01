@@ -7,6 +7,14 @@ export PATH
 umask 022
 
 die() { echo "Fast Track Ultra: $*" >&2; exit 1; }
+# Inlined from native_arch.sh: Installer packages ship this script on its own.
+# hw.optional.arm64 stays 1 under Rosetta, where uname -m reports x86_64.
+if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ]; then
+    native_arch=arm64
+else
+    native_arch=$(uname -m)
+fi
+case "$native_arch" in arm64|x86_64) ;; *) die "Unsupported architecture: $native_arch" ;; esac
 action=${1:-}
 [ "$#" -gt 0 ] && shift
 source_bundle=
@@ -45,11 +53,12 @@ validate() {
     [ -f "$1/Contents/MacOS/FastTrackUltra" ] || die 'Missing executable'
     /usr/bin/codesign --verify --strict "$1"
     # lipo can be a developer-tools shim; recipients need only stock macOS.
-    # This project ships a single-architecture arm64 bundle, not a universal one.
+    # This project ships a single-architecture bundle built for this Mac's
+    # native architecture (arm64 or x86_64), not a universal one.
     kind=$(/usr/bin/file -b "$1/Contents/MacOS/FastTrackUltra")
     case "$kind" in
-        'Mach-O 64-bit bundle arm64'|'Mach-O 64-bit bundle arm64 '*) ;;
-        *) die "Expected an arm64 Mach-O bundle; found: $kind" ;;
+        "Mach-O 64-bit bundle $native_arch"|"Mach-O 64-bit bundle $native_arch "*) ;;
+        *) die "Expected an $native_arch Mach-O bundle; found: $kind" ;;
     esac
 }
 
@@ -64,7 +73,6 @@ no_symlink_path "$root"
 root=$(cd "$root" && pwd -P)
 if [ "$root" = / ]; then
     [ "$(id -u)" -eq 0 ] || die 'Administrator rights required; use make install or make uninstall.'
-    [ "$(uname -m)" = arm64 ] || die 'This driver requires Apple Silicon (run natively, outside Rosetta).'
     major=$(/usr/bin/sw_vers -productVersion | cut -d . -f 1)
     [ "$major" -ge 14 ] || die 'macOS 14 or later is required.'
 else

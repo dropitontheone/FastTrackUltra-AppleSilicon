@@ -322,10 +322,29 @@ static CFMutableDictionaryRef product_matching(const char *cls, uint16_t vid, ui
  * dictionary per product, de-duplicated by registry entry ID. Returns false if
  * enumeration may be incomplete.
  */
+/*
+ * On Intel Macs IOUSBHostFamily also publishes a legacy AppleUSBDevice shadow
+ * of each IOUSBHostDevice at the same locationID. The host device names its
+ * shadow in IOServiceLegacyMatchingRegistryID; such a shadow is the same
+ * physical unit, not a second one.
+ */
+static bool legacy_shadow_id(io_service_t s, uint64_t *out)
+{
+    CFTypeRef p = IORegistryEntryCreateCFProperty(s, CFSTR("IOServiceLegacyMatchingRegistryID"),
+                                                  kCFAllocatorDefault, 0);
+    bool ok = p != NULL && CFGetTypeID(p) == CFNumberGetTypeID() &&
+              CFNumberGetValue(p, kCFNumberSInt64Type, out) && *out != 0;
+    if (p != NULL)
+        CFRelease(p);
+    return ok;
+}
+
 static bool enumerate(struct device_list *list)
 {
     static const char *const classes[] = { HOST_DEVICE_CLASS, kIOUSBDeviceClassName };
     bool complete = true;
+    uint64_t shadows[MAX_DEVICES];
+    size_t shadow_count = 0;
 
     for (size_t c = 0; c < sizeof classes / sizeof classes[0]; c++) {
         for (size_t p = 0; p < NUM_SUPPORTED; p++) {
@@ -363,6 +382,16 @@ static bool enumerate(struct device_list *list)
                     IOObjectRelease(s);
                     continue;
                 }
+                bool shadow = false;
+                for (size_t i = 0; i < shadow_count; i++)
+                    shadow |= shadows[i] == id;
+                if (shadow) {
+                    IOObjectRelease(s);
+                    continue;
+                }
+                uint64_t legacy;
+                if (c == 0 && shadow_count < MAX_DEVICES && legacy_shadow_id(s, &legacy))
+                    shadows[shadow_count++] = legacy;
                 if (list->count == MAX_DEVICES) {
                     fprintf(stderr, "ftu-probe: more than %d matching devices found\n",
                             MAX_DEVICES);

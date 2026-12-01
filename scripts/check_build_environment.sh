@@ -1,7 +1,10 @@
 #!/bin/sh
 set -eu
-if [ "$(uname -s)" != Darwin ] || [ "$(uname -m)" != arm64 ]; then
-    echo 'Build on an Apple Silicon Mac in a native (not Rosetta) terminal.' >&2
+[ "$(uname -s)" = Darwin ] || { echo 'Build on a Mac.' >&2; exit 1; }
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+arch=$(/bin/sh "$here/native_arch.sh")
+if [ "$arch" = arm64 ] && [ "$(uname -m)" != arm64 ]; then
+    echo 'Build on Apple Silicon in a native (not Rosetta) terminal.' >&2
     exit 1
 fi
 for tool in clang make python3 cargo rustc; do
@@ -11,8 +14,12 @@ for tool in clang make python3 cargo rustc; do
     fi
 done
 xcrun --find clang >/dev/null
-case "$(rustc -vV)" in
-    *'host: aarch64-apple-darwin'*) ;;
-    *) echo 'Use the native Apple Silicon Rust toolchain.' >&2; exit 1 ;;
+case "$arch" in
+    arm64) rust_host=aarch64-apple-darwin; label='Apple Silicon' ;;
+    x86_64) rust_host=x86_64-apple-darwin; label='Intel' ;;
 esac
-echo 'Build prerequisites found: native Apple Silicon, Xcode tools, Python 3 and Rust.'
+case "$(rustc -vV)" in
+    *"host: $rust_host"*) ;;
+    *) echo "Use the native $label Rust toolchain ($rust_host)." >&2; exit 1 ;;
+esac
+echo "Build prerequisites found: native $label ($arch), Xcode tools, Python 3 and Rust."

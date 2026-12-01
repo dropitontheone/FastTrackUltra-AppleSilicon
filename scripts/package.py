@@ -26,12 +26,12 @@ def write_script(path, text):
     path.chmod(0o755)
 
 
-def distribution(action, version, component_name):
+def distribution(action, version, component_name, arch='arm64'):
     identifier = 'net.batarelo.FastTrackUltra.' + action
     title = 'Fast Track Ultra' + (' Driver' if action == 'install' else ' Driver Removal')
     doc = ET.Element('installer-gui-script', {'minSpecVersion': '2'})
     ET.SubElement(doc, 'title').text = title + ' — Development Build'
-    ET.SubElement(doc, 'options', {'customize': 'never', 'require-scripts': 'true', 'hostArchitectures': 'arm64'})
+    ET.SubElement(doc, 'options', {'customize': 'never', 'require-scripts': 'true', 'hostArchitectures': arch})
     ET.SubElement(doc, 'domains', {'enable_anywhere': 'false', 'enable_currentUserHome': 'false', 'enable_localSystem': 'true'})
     ET.SubElement(doc, 'welcome', {'file': action + '-welcome.html', 'mime-type': 'text/html'})
     ET.SubElement(doc, 'conclusion', {'file': action + '-conclusion.html', 'mime-type': 'text/html'})
@@ -47,8 +47,9 @@ def distribution(action, version, component_name):
 
 
 def main():
-    from build_identity import prepare
+    from build_identity import native_arch, prepare
     prepare(ROOT)
+    arch = native_arch()
     bundle = ROOT / 'build/FastTrackUltra.driver'
     run('/bin/sh', ROOT / 'scripts/deploy_hal.sh', 'check', bundle)
     info = plistlib.loads((bundle / 'Contents/Info.plist').read_bytes())
@@ -61,6 +62,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     manifest = {'version': version, 'build_id': build_id, 'source': metadata,
                 'signing': 'Developer ID requested; not notarized' if os.getenv('INSTALLER_SIGN_IDENTITY') else 'unsigned development packages',
+                'architecture': arch,
                 'hardware_qualification': 'See docs/STATUS.md; this infrastructure build has not been installed or audio-tested.',
                 'packaging_source_sha256': {
                     str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -90,8 +92,13 @@ if [ "${3:-}" != / ]; then
     echo 'Fast Track Ultra can only be changed on the currently running system.' >&2
     exit 1
 fi
-if [ "$(/usr/bin/uname -m)" != arm64 ]; then
-    echo 'Fast Track Ultra requires Apple Silicon.' >&2
+if [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ]; then
+    native=arm64
+else
+    native=$(/usr/bin/uname -m)
+fi
+if [ "$native" != ''' + arch + ''' ]; then
+    echo 'This Fast Track Ultra package was built for ''' + arch + ''' Macs.' >&2
     exit 1
 fi
 major=$(/usr/bin/sw_vers -productVersion | /usr/bin/cut -d . -f 1)
@@ -108,7 +115,7 @@ exec /bin/sh "$here/deploy_hal.sh" ''' + invocation + ' --restart\n')
                 '--identifier', 'net.batarelo.FastTrackUltra.' + action,
                 '--version', version, component)
             dist = work / 'Distribution.xml'
-            dist.write_bytes(distribution(action, version, component.name))
+            dist.write_bytes(distribution(action, version, component.name, arch))
             name = f'FastTrackUltra-{version}-{build_id}-' + ('install' if action == 'install' else 'uninstall') + '.pkg'
             product = work / name
             command = ['/usr/bin/productbuild', '--distribution', str(dist),

@@ -9,6 +9,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 DEPLOY = ROOT / 'scripts/deploy_hal.sh'
+ARCH = subprocess.check_output(['/bin/sh', str(ROOT / 'scripts/native_arch.sh')], text=True).strip()
+OTHER_ARCH = 'x86_64' if ARCH == 'arm64' else 'arm64'
 
 
 class InstallationTests(unittest.TestCase):
@@ -25,7 +27,7 @@ class InstallationTests(unittest.TestCase):
                 'CFBundleExecutable': 'FastTrackUltra',
                 'CFBundleVersion': version, 'CFBundlePackageType': 'BNDL',
             }))
-            subprocess.run(['clang', '-arch', 'arm64', '-bundle', '-x', 'c', '-', '-o',
+            subprocess.run(['clang', '-arch', ARCH, '-bundle', '-x', 'c', '-', '-o',
                             str(bundle / 'Contents/MacOS/FastTrackUltra')],
                            input=b'int unused_fixture(void) { return 0; }', check=True, capture_output=True)
             subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', str(bundle)], check=True, capture_output=True)
@@ -117,16 +119,16 @@ class InstallationTests(unittest.TestCase):
         self.deploy('install', link, success=False)
         self.assertFalse(self.dest.exists())
 
-    def test_intel_bundle_is_rejected_even_if_signed(self):
-        bad = self.root / 'intel.driver'
+    def test_foreign_architecture_bundle_is_rejected_even_if_signed(self):
+        bad = self.root / 'foreign.driver'
         shutil.copytree(self.bundles[0], bad)
         executable = bad / 'Contents/MacOS/FastTrackUltra'
         executable.unlink()
-        subprocess.run(['clang', '-arch', 'x86_64', '-bundle', '-x', 'c', '-', '-o', str(executable)],
+        subprocess.run(['clang', '-arch', OTHER_ARCH, '-bundle', '-x', 'c', '-', '-o', str(executable)],
                        input=b'int unused_fixture(void) { return 0; }', check=True, capture_output=True)
         subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', str(bad)], check=True, capture_output=True)
         result = self.deploy('install', bad, success=False)
-        self.assertIn('Expected an arm64 Mach-O bundle', result.stderr)
+        self.assertIn(f'Expected an {ARCH} Mach-O bundle', result.stderr)
         self.assertFalse(self.dest.exists())
 
     def test_destination_ancestor_symlink_is_rejected(self):
@@ -158,6 +160,8 @@ class PackageDefinitionTests(unittest.TestCase):
         for action in ('install', 'remove'):
             doc = ET.fromstring(module.distribution(action, '0.1.0', 'driver-component.pkg'))
             self.assertEqual(doc.find('options').get('hostArchitectures'), 'arm64')
+            doc_intel = ET.fromstring(module.distribution(action, '0.1.0', 'driver-component.pkg', 'x86_64'))
+            self.assertEqual(doc_intel.find('options').get('hostArchitectures'), 'x86_64')
             self.assertEqual(doc.find('volume-check/allowed-os-versions/os-version').get('min'), '14.0')
             self.assertEqual(doc.find('domains').get('enable_anywhere'), 'false')
             self.assertEqual(doc.find('pkg-ref').get('id'), 'net.batarelo.FastTrackUltra.' + action)

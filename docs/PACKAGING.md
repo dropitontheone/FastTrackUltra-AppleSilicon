@@ -26,7 +26,7 @@ Artifacts are placed in `build/packages/`:
 
 Both device models share the installer. Its welcome text states that Ultra 8R
 is untested and that current playback operates at 48 kHz. The distribution
-requires arm64 and macOS 14 or later; the scripts also reject installations to
+requires the architecture it was built for (arm64 or x86_64) and macOS 14 or later; the scripts also reject installations to
 another volume. The minimum OS target is not a tested compatibility matrix.
 
 `VERSION` supplies bundle/package versions. `scripts/build_identity.py`
@@ -57,7 +57,7 @@ construction does not require root and does not touch CoreAudio.
 `make uninstall`, the packages and the compatibility Python entry point.
 It uses only macOS system tools on the receiving computer.
 
-For installation it validates identity, arm64 code and signature; rejects
+For installation it validates identity, native-architecture code and signature; rejects
 symlink/special-file bundles and symlink destination components; serializes
 changes with a lock; stages outside HAL; fixes ownership/modes; and validates
 again before moving the previous driver into a timestamped backup directory.

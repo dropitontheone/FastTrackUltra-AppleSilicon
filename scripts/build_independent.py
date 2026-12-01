@@ -2,7 +2,8 @@
 """Build the experimental hardware bundle; never installs or starts audio."""
 import json, os, shutil, subprocess
 from pathlib import Path
-from build_identity import ROOT, prepare
+from build_identity import ROOT, native_arch, prepare
+ARCH = native_arch()
 PROFILE = "independent-4ms-twelve-slot"
 def main():
     out = ROOT / "build" / PROFILE
@@ -14,7 +15,7 @@ def main():
     identity=prepare(ROOT,output_dir=out,profile=PROFILE)
     lib=out / "target/release/libftu_stream.a"
     native=["tools/ftu-probe/duplex.c", "tools/ftu-probe/completion_route.c"]
-    flags=["-std=c11","-O2","-g","-Wall","-Wextra","-Werror","-Wno-deprecated-declarations","-DFTU_INDEPENDENT","-arch","arm64","-mmacosx-version-min=14.0"]
+    flags=["-std=c11","-O2","-g","-Wall","-Wextra","-Werror","-Wno-deprecated-declarations","-DFTU_INDEPENDENT","-arch",ARCH,"-mmacosx-version-min=14.0"]
     frameworks=["-framework","CoreAudio","-framework","CoreFoundation","-framework","IOKit","-framework","Security","-liconv"]
     probe=out / "transport-profile"
     run("clang",*flags,"tests/transport-profile.c",*native,str(lib),*frameworks,"-o",str(probe))

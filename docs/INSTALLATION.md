@@ -1,6 +1,6 @@
 # Installing and using Fast Track Ultra
 
-This is an early development driver for Apple Silicon Macs. Start with the
+This is an early development driver for Apple Silicon and Intel Macs. Start with the
 [current status](STATUS.md): desktop Ultra playback is confirmed at 48 kHz;
 Ultra 8R is a joint target but is not hardware-qualified.
 
@@ -29,7 +29,7 @@ inclusion in the bundle as evidence that it has been tested.
 
 ## Building from source
 
-Open **Terminal** on your Apple Silicon Mac (without Rosetta). Paste each block
+Open **Terminal** on your Mac (on Apple Silicon, without Rosetta). Paste each block
 below in order, waiting for it to finish before continuing. These are one-time
 prerequisites; you can skip an installer if that tool is already set up.
 

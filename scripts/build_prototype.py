@@ -11,7 +11,7 @@ from pathlib import Path
 import shutil
 import subprocess
 
-from build_identity import ROOT, prepare
+from build_identity import ROOT, native_arch, prepare
 
 PROFILE_BY_SLOTS = {8: ('prototype-4ms-eight-slot', 'prototype-4ms'),
                     10: ('prototype-4ms-ten-slot', 'prototype-4ms-ten-slot')}
@@ -20,6 +20,7 @@ DEADLINE_PROFILE = ('prototype-4ms-deadline', 'prototype-4ms-deadline')
 OUTPUT_ROOT = ROOT / 'build'
 FRAMEWORKS = ['-framework', 'CoreAudio', '-framework', 'CoreFoundation',
               '-framework', 'IOKit', '-framework', 'Security', '-liconv']
+ARCH = native_arch()
 FLAGS = ['-std=c11', '-O2', '-g', '-Wall', '-Wextra', '-Werror', '-Wno-deprecated-declarations']
 
 
@@ -66,7 +67,7 @@ def main():
     (bundle / 'Contents/Resources').mkdir()
     shutil.copyfile(output / 'Info.plist', bundle / 'Contents/Info.plist')
     shutil.copyfile(ROOT / 'LICENSE', bundle / 'Contents/Resources/LICENSE')
-    run(output, 'driver-build', ['clang', *FLAGS, '-arch', 'arm64', '-include', str(output / 'build_identity.h'),
+    run(output, 'driver-build', ['clang', *FLAGS, '-arch', ARCH, '-include', str(output / 'build_identity.h'),
                         '-bundle', '-mmacosx-version-min=14.0', '-o', str(binary),
                         'driver/plugin.c', 'tools/ftu-probe/duplex.c', lib, *FRAMEWORKS])
     run(output, 'driver-sign', ['/bin/sh', 'scripts/sign.sh', str(bundle)])

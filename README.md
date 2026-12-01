@@ -16,7 +16,7 @@ See [current status](docs/STATUS.md) before relying on it for a session.
 
 | Requirement | Current scope |
 |---|---|
-| Mac | Apple Silicon (arm64); Intel builds are not supported |
+| Mac | Apple Silicon (arm64) or Intel (x86_64); each Mac builds for its own architecture. Intel builds and offline tests pass on macOS 14.6.1; Intel hardware audio is not yet qualified |
 | macOS | Builds target 14 or later; hardware tested on 26.7.1 |
 | Fast Track Ultra | Outputs 1/2 heard cleanly; output 3 → input 4 loopback measured |
 | Ultra 8R | Recognized by the shared driver; hardware testing needed |
@@ -24,7 +24,7 @@ See [current status](docs/STATUS.md) before relying on it for a session.
 
 ## Install
 
-Open **Terminal** on your Apple Silicon Mac (without Rosetta). Paste each block
+Open **Terminal** on your Mac (on Apple Silicon, without Rosetta). Paste each block
 below in order, waiting for it to finish before continuing. These are one-time
 prerequisites; you can skip an installer if that tool is already set up.
 

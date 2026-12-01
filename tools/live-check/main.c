@@ -2,6 +2,7 @@
 #include "../../shared/ftu_live.h"
 #include <mach/mach_time.h>
 #include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

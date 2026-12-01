@@ -8,7 +8,7 @@ from [provenance](docs/PROVENANCE.md).
 
 ## Build and verify
 
-Use Apple Silicon, Xcode Command Line Tools, Rust/Cargo and Python 3.
+Use an Apple Silicon or Intel Mac, Xcode Command Line Tools, Rust/Cargo and Python 3.
 No third-party Rust crates are required; Cargo builds offline. NumPy is an
 additional dependency only for loopback analysis and its Python tests.
 
@@ -81,8 +81,9 @@ files. Do not reuse an old build's audio qualification for a new binary.
 
 A public release needs live install/update/remove and audio tests plus appropriate
 signing/notarization. `make package` does not publish or submit to Apple.
-See [packaging](docs/PACKAGING.md). Intel support requires a separate implementation
-and test decision; the current target is arm64.
+See [packaging](docs/PACKAGING.md). Builds target the Mac's native architecture
+(`scripts/native_arch.sh`): arm64 on Apple Silicon, x86_64 on Intel. Packages
+are single-architecture and refuse to install on the other kind of Mac.
 
 Project code is MIT. Preserve the license and copyright notices. Reference
 projects have their own licenses; see [provenance](docs/PROVENANCE.md) before
